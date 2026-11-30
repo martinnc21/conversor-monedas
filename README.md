@@ -1,41 +1,32 @@
-# API REST de conversión de monedas (CLP → USD)
+# Conversor de monedas CLP → USD
 
-API desarrollada con **Laravel** que convierte pesos chilenos (CLP) a dólares estadounidenses (USD)
-usando una tasa fija de **$950 CLP por USD** (solo para fines de la actividad). No usa base de datos
-para la conversión ni consume APIs externas.
+Tarea 4 de Desarrollo Web. Es una API hecha con Laravel que convierte pesos chilenos a dólares.
+Usa una tasa fija de 950 CLP por dólar, solo para esta actividad. No usa base de datos ni APIs externas.
 
-## Requisitos
+## Cómo correrlo
 
-- PHP 8.2 o superior
-- Composer
-
-## Instalación y ejecución
+Necesitas tener PHP (8.2 o más) y Composer instalados.
 
 ```bash
-git clone <URL-DEL-REPOSITORIO>
+git clone https://github.com/martinnc21/conversor-monedas.git
 cd conversor-monedas
-
 composer install
-cp .env.example .env        # En Windows PowerShell: copy .env.example .env
+cp .env.example .env
 php artisan key:generate
-
 php artisan serve
 ```
 
-La API quedará disponible en `http://localhost:8000`.
+En Windows PowerShell, en vez de `cp` usa `copy .env.example .env`.
 
-## Estructura relevante
+Con eso la API queda en `http://localhost:8000`.
 
-- `routes/api.php`: definición de rutas.
-- `app/Http/Controllers/ExchangeController.php`: lógica, validaciones y respuestas JSON.
+Las rutas están en `routes/api.php` y la lógica en `app/Http/Controllers/ExchangeController.php`.
 
 ## Endpoints
 
-### GET `/api/exchange-rate`
+### GET /api/exchange-rate
 
-Retorna la tasa de cambio utilizada.
-
-**Respuesta (200):**
+Devuelve la tasa de cambio que se está usando.
 
 ```json
 {
@@ -46,13 +37,12 @@ Retorna la tasa de cambio utilizada.
 }
 ```
 
-### POST `/api/convert`
+### POST /api/convert
 
-Convierte un monto en CLP a USD, redondeado a 2 decimales.
+Recibe un monto en pesos y devuelve el equivalente en dólares, redondeado a 2 decimales.
+Hay que mandar el body en JSON y el header `Accept: application/json`.
 
-**Headers:** `Content-Type: application/json`, `Accept: application/json`
-
-**Body:**
+Ejemplo de solicitud:
 
 ```json
 {
@@ -60,7 +50,7 @@ Convierte un monto en CLP a USD, redondeado a 2 decimales.
 }
 ```
 
-**Respuesta exitosa (200):**
+Respuesta (200):
 
 ```json
 {
@@ -71,7 +61,7 @@ Convierte un monto en CLP a USD, redondeado a 2 decimales.
 }
 ```
 
-**Respuesta de error (422):**
+Si el monto no es válido responde con código 422 y un mensaje:
 
 ```json
 {
@@ -80,31 +70,26 @@ Convierte un monto en CLP a USD, redondeado a 2 decimales.
 }
 ```
 
-### Validaciones
+## Validaciones
 
-| Regla | Mensaje |
-|-------|---------|
-| Campo obligatorio | El monto es obligatorio. |
-| Debe ser numérico | El monto debe ser numérico. |
-| Debe ser entero | El monto debe ser un número entero de pesos chilenos. |
-| Mayor a cero | El monto debe ser mayor a cero. |
-| Máximo 100.000.000 | El monto no puede superar los $100.000.000 CLP. |
+El campo `amount` se valida en este orden, y se muestra el primer error que aparezca:
 
-## Casos de prueba
+1. Es obligatorio: "El monto es obligatorio."
+2. Debe ser numérico: "El monto debe ser numérico."
+3. Debe ser entero: "El monto debe ser un número entero de pesos chilenos."
+4. Debe ser mayor a cero: "El monto debe ser mayor a cero."
+5. No puede superar los 100.000.000: "El monto no puede superar los $100.000.000 CLP."
 
-| Monto | Resultado | HTTP |
-|-------|-----------|------|
-| `19000` | 20 USD | 200 |
-| `1000` | 1,05 USD | 200 |
-| `950` | 1 USD | 200 |
-| `0` | Error de validación | 422 |
-| `-5000` | Error de validación | 422 |
-| `"hola"` | Error de validación | 422 |
-| `1500.50` | Error de validación | 422 |
-| `100000001` | Error de validación | 422 |
-| Campo ausente | Error de validación | 422 |
+## Pruebas
 
-Ejemplo con curl:
+Probé los casos de la tarea con Thunder Client y dieron lo esperado:
+
+- `19000` → 20 USD (200)
+- `1000` → 1,05 USD (200)
+- `950` → 1 USD (200)
+- `0`, `-5000`, `"hola"`, `1500.50`, `100000001` y sin el campo `amount` → error de validación (422)
+
+También se puede probar con curl:
 
 ```bash
 curl -X POST http://localhost:8000/api/convert \
